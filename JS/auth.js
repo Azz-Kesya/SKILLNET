@@ -1,11 +1,8 @@
-
-
 (() => {
   "use strict";
 
-  const STORAGE_USERS = "skillnet_demo_users";
-  const STORAGE_SESSION = "skillnet_demo_session";
-  const STORAGE_PROFILE_PREFIX = "skillnet_demo_profile_";
+  const { sb, state, refreshAuthState, fetchProfile } = window.SkillNetDB || {};
+  if (!sb) return;
 
   const screenNames = ["home", "login", "register", "setup", "forgot", "app"];
   const pageTitles = {
@@ -26,57 +23,13 @@
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-  function readUsers() {
-    try {
-      const value = JSON.parse(localStorage.getItem(STORAGE_USERS) || "[]");
-      return Array.isArray(value) ? value : [];
-    } catch {
-      return [];
-    }
-  }
-
-  function saveUsers(users) {
-    localStorage.setItem(STORAGE_USERS, JSON.stringify(users));
-  }
-
-  function getSession() {
-    try {
-      return JSON.parse(sessionStorage.getItem(STORAGE_SESSION) || "null");
-    } catch {
-      return null;
-    }
-  }
-
-  function setSession(userId) {
-    sessionStorage.setItem(STORAGE_SESSION, JSON.stringify({ userId }));
-  }
-
-  function clearSession() {
-    sessionStorage.removeItem(STORAGE_SESSION);
-  }
-
   function getCurrentUser() {
-    const session = getSession();
-    if (!session?.userId) return null;
-    return readUsers().find(user => user.id === session.userId) || null;
-  }
-
-  function getProfile(userId) {
-    try {
-      return JSON.parse(localStorage.getItem(STORAGE_PROFILE_PREFIX + userId) || "{}");
-    } catch {
-      return {};
-    }
-  }
-
-  function saveProfile(userId, profile) {
-    localStorage.setItem(STORAGE_PROFILE_PREFIX + userId, JSON.stringify(profile));
+    return state.user || null;
   }
 
   function showScreen(name, options = {}) {
     if (!screenNames.includes(name)) name = "home";
 
-    // The private app is never opened without a valid demo session.
     if (name === "app" && !getCurrentUser()) name = "login";
 
     $$(".screen").forEach(screen => {
@@ -88,14 +41,11 @@
       refreshUserInterface();
     }
 
-    if (name === "setup") {
-      const user = getCurrentUser();
-      if (!user) {
-        name = "login";
-        $$(".screen").forEach(screen => {
-          screen.classList.toggle("is-active", screen.dataset.screen === name);
-        });
-      }
+    if (name === "setup" && !getCurrentUser()) {
+      name = "login";
+      $$(".screen").forEach(screen => {
+        screen.classList.toggle("is-active", screen.dataset.screen === name);
+      });
     }
 
     if (options.updateHash !== false) {
@@ -135,8 +85,14 @@
     const user = getCurrentUser();
     if (!user) return;
 
-    const profile = getProfile(user.id);
-    const displayName = profile.fullName || user.name || user.username || "Member";
+    const profile = state.profile || {};
+    const displayName =
+      profile.full_name ||
+      user.user_metadata?.full_name ||
+      profile.username ||
+      user.user_metadata?.username ||
+      user.email?.split("@")[0] ||
+      "Member";
     const firstName = displayName.trim().split(/\s+/)[0];
     const initial = displayName.trim().charAt(0).toUpperCase() || "S";
 
@@ -150,7 +106,8 @@
     if (welcome) welcome.textContent = firstName;
     if (sidebarName) sidebarName.textContent = displayName;
     if (profileName) profileName.textContent = displayName;
-    const photo = profile.avatar || "";
+
+    const photo = profile.avatar_url || "";
     [sidebarAvatar, topbarAvatar, profileAvatar].forEach(el => {
       if (!el) return;
       el.textContent = "";
@@ -171,25 +128,16 @@
     }
   }
 
-  async function hashPassword(password) {
-    // This hash is only a small improvement for a local demo.
-    // It is NOT a replacement for server-side password hashing.
-    if (window.crypto?.subtle && window.TextEncoder) {
-      const bytes = new TextEncoder().encode(password);
-      const digest = await crypto.subtle.digest("SHA-256", bytes);
-      return [...new Uint8Array(digest)]
-        .map(byte => byte.toString(16).padStart(2, "0"))
-        .join("");
-    }
-    return `demo-${password}`;
-  }
-
   function notify(message) {
     window.alert(message);
   }
 
+  function emitAuthChanged() {
+    window.dispatchEvent(new CustomEvent("skillnet:auth-changed", { detail: { user: state.user, profile: state.profile } }));
+  }
+
   // Navigation buttons: home, login, register, setup, forgot, app.
-  document.addEventListener("click", event => {
+  document.addEventListener("click", async event => {
     const goButton = event.target.closest("[data-go]");
     if (goButton) {
       event.preventDefault();
@@ -201,7 +149,11 @@
       }
 
       if (destination === "home" && goButton.classList.contains("signout-link")) {
-        clearSession();
+        await sb.auth.signOut();
+        state.session = null;
+        state.user = null;
+        state.profile = null;
+        emitAuthChanged();
         showScreen("home");
         notify("Kamu sudah logout dari SkillNet.");
         return;
@@ -223,18 +175,23 @@
     }
   });
 
-  // Registration: create a local demo account, then move to profile setup.
+  // Registration: create account in Supabase Auth, then move to profile setup.
   const registerForm = $("#register-form");
   registerForm?.addEventListener("submit", async event => {
     event.preventDefault();
     if (!registerForm.reportValidity()) return;
 
     const name = $("#register-name").value.trim();
-    const username = $("#register-username").value.trim();
+    const username = $("#register-username").value.trim().toLowerCase();
     const email = $("#register-email").value.trim().toLowerCase();
     const password = $("#register-password").value;
     const confirmPassword = $("#register-confirm").value;
 
+    if (username.length < 3 || !/^[a-z0-9._-]+$/i.test(username)) {
+      notify("Username minimal 3 karakter dan hanya boleh huruf, angka, titik, garis bawah, atau tanda hubung.");
+      $("#register-username").focus();
+      return;
+    }
     if (password.length < 8) {
       notify("Password minimal 8 karakter.");
       return;
@@ -245,37 +202,48 @@
       return;
     }
 
-    const users = readUsers();
-    const duplicate = users.some(user =>
-      String(user.email || "").toLowerCase() === email ||
-      String(user.username || "").toLowerCase() === username.toLowerCase()
-    );
-
-    if (duplicate) {
-      notify("Email atau username sudah terdaftar. Silakan login atau gunakan data lain.");
-      return;
-    }
-
     const submitButton = $('button[type="submit"]', registerForm);
     const originalText = submitButton.textContent;
     submitButton.disabled = true;
     submitButton.textContent = "Creating account...";
 
     try {
-      const user = {
-        id: (window.crypto?.randomUUID?.() || `user-${Date.now()}-${Math.random().toString(16).slice(2)}`),
-        name,
-        username,
-        email,
-        passwordHash: await hashPassword(password),
-        createdAt: new Date().toISOString()
-      };
+      const { data: available, error: availError } = await sb.rpc("is_username_available", {
+        p_username: username
+      });
+      if (availError) throw availError;
+      if (!available) {
+        notify("Username sudah dipakai. Silakan pilih username lain.");
+        return;
+      }
 
-      users.push(user);
-      saveUsers(users);
-      setSession(user.id);
-      showScreen("setup");
-      notify("Akun demo berhasil dibuat. Sekarang lengkapi profil SkillNet kamu.");
+      const { data, error } = await sb.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            full_name: name,
+            username
+          }
+        }
+      });
+
+      if (error) {
+        notify(`Gagal mendaftar: ${error.message}`);
+        return;
+      }
+
+      if (data.session) {
+        await refreshAuthState();
+        emitAuthChanged();
+        registerForm.reset();
+        showScreen("setup");
+        notify("Akun berhasil dibuat! Sekarang lengkapi profil SkillNet kamu.");
+      } else {
+        registerForm.reset();
+        showScreen("login");
+        notify("Akun berhasil dibuat! Silakan cek email kamu untuk konfirmasi sebelum login.");
+      }
     } catch (error) {
       console.error("Registration error:", error);
       notify("Akun belum berhasil dibuat. Coba lagi.");
@@ -285,7 +253,7 @@
     }
   });
 
-  // Login: match email or username and verify the password hash.
+  // Login: resolve username or email, then sign in with Supabase Auth.
   const loginForm = $("#login-form");
   loginForm?.addEventListener("submit", async event => {
     event.preventDefault();
@@ -293,47 +261,53 @@
 
     const identity = $("#login-identity").value.trim().toLowerCase();
     const password = $("#login-password").value;
-    const user = readUsers().find(item =>
-      String(item.email || "").toLowerCase() === identity ||
-      String(item.username || "").toLowerCase() === identity
-    );
 
-    if (!user) {
-      notify("Email/username atau password tidak cocok. Periksa kembali atau buat akun baru.");
-      return;
-    }
+    const submitButton = $('button[type="submit"]', loginForm);
+    const originalText = submitButton.textContent;
+    submitButton.disabled = true;
+    submitButton.textContent = "Logging in...";
 
-    const currentHash = await hashPassword(password);
-    const legacyHash = `demo-${password}`;
-
-    // Support accounts created before switching browser context (e.g. file:// to localhost),
-    // where Web Crypto may have been unavailable and the demo fallback was stored.
-    const oldPlainPassword = user.password === password;
-    if (user.passwordHash !== currentHash && user.passwordHash !== legacyHash && !oldPlainPassword) {
-      notify("Email/username atau password tidak cocok. Periksa kembali.");
-      return;
-    }
-
-    // Upgrade a legacy demo hash to the current hash after a successful login.
-    if ((user.passwordHash === legacyHash || oldPlainPassword) && currentHash !== legacyHash) {
-      const users = readUsers();
-      const index = users.findIndex(item => item.id === user.id);
-      if (index !== -1) {
-        users[index].passwordHash = currentHash;
-        delete users[index].password;
-        saveUsers(users);
+    try {
+      let email = identity;
+      if (!identity.includes("@")) {
+        const { data: resolvedEmail, error: resolveError } = await sb.rpc("resolve_login_email", {
+          p_identity: identity
+        });
+        if (resolveError) throw resolveError;
+        if (!resolvedEmail) {
+          notify("Email/username atau password tidak cocok. Periksa kembali atau buat akun baru.");
+          return;
+        }
+        email = resolvedEmail;
       }
-    }
 
-    setSession(user.id);
-    refreshUserInterface();
-    showScreen("app", { page: "dashboard" });
-    loginForm.reset();
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) {
+        notify(
+          error.message.toLowerCase().includes("email not confirmed")
+            ? "Email kamu belum dikonfirmasi. Cek inbox email kamu terlebih dahulu."
+            : "Email/username atau password tidak cocok. Periksa kembali."
+        );
+        return;
+      }
+
+      await refreshAuthState();
+      refreshUserInterface();
+      emitAuthChanged();
+      showScreen("app", { page: "dashboard" });
+      loginForm.reset();
+    } catch (error) {
+      console.error("Login error:", error);
+      notify("Gagal login. Coba lagi.");
+    } finally {
+      submitButton.disabled = false;
+      submitButton.textContent = originalText;
+    }
   });
 
-  // Save the profile details collected after first registration.
+  // Save profile & initial skills collected after first registration.
   const setupForm = $("#profile-setup-form");
-  setupForm?.addEventListener("submit", event => {
+  setupForm?.addEventListener("submit", async event => {
     event.preventDefault();
     if (!setupForm.reportValidity()) return;
 
@@ -343,22 +317,108 @@
       return;
     }
 
-    const formData = new FormData(setupForm);
-    const profile = Object.fromEntries(formData.entries());
-    profile.fullName = user.name;
-    saveProfile(user.id, profile);
-    refreshUserInterface();
-    showScreen("app", { page: "dashboard" });
-    notify("Profil berhasil disimpan. Selamat datang di SkillNet!");
+    const submitButton = $('button[type="submit"]', setupForm);
+    const originalText = submitButton.textContent;
+    submitButton.disabled = true;
+    submitButton.textContent = "Saving...";
+
+    try {
+      const formData = new FormData(setupForm);
+      const profilePayload = {
+        id: user.id,
+        full_name: state.profile?.full_name || user.user_metadata?.full_name || "",
+        username: state.profile?.username || user.user_metadata?.username || null,
+        bio: String(formData.get("bio") || "").trim(),
+        location: String(formData.get("location") || "").trim(),
+        languages: String(formData.get("languages") || "").trim(),
+        level: String(formData.get("level") || "").trim(),
+        method: String(formData.get("method") || "both").trim()
+      };
+
+      const { error: profileError } = await sb.from("profiles").upsert(profilePayload);
+      if (profileError) throw profileError;
+
+      const skillLevel = profilePayload.level || "Beginner";
+      const parseSkills = (raw, type) =>
+        String(raw || "")
+          .split(",")
+          .map(s => s.trim())
+          .filter(Boolean)
+          .map(name => ({ user_id: user.id, name, level: skillLevel, type }));
+
+      const skillsToInsert = [
+        ...parseSkills(formData.get("teachSkills"), "teach"),
+        ...parseSkills(formData.get("learnSkills"), "learn")
+      ];
+
+      if (skillsToInsert.length) {
+        const { data: insertedSkills, error: skillError } = await sb
+          .from("skills")
+          .insert(skillsToInsert)
+          .select("id, user_id, name, level, type");
+        if (skillError) throw skillError;
+
+        const teachOffers = (insertedSkills || [])
+          .filter(s => s.type === "teach")
+          .map(s => ({
+            user_id: user.id,
+            skill_id: s.id,
+            skill_name: s.name,
+            level: s.level || "Beginner",
+            method: profilePayload.method || "Online and offline",
+            is_active: true
+          }));
+
+        if (teachOffers.length) {
+          const { error: offerError } = await sb.from("skill_offers").insert(teachOffers);
+          if (offerError) console.error("Skill offers setup error:", offerError);
+        }
+      }
+
+      state.profile = await fetchProfile(user.id);
+      refreshUserInterface();
+      emitAuthChanged();
+      showScreen("app", { page: "dashboard" });
+      notify("Profil berhasil disimpan. Selamat datang di SkillNet!");
+    } catch (error) {
+      console.error("Profile setup error:", error);
+      notify("Gagal menyimpan profil. Coba lagi.");
+    } finally {
+      submitButton.disabled = false;
+      submitButton.textContent = originalText;
+    }
   });
 
-  // Forgot password is a UI demo only; there is no email service connected.
+  // Forgot password via Supabase Auth email recovery.
   const forgotForm = $("#forgot-form");
-  forgotForm?.addEventListener("submit", event => {
+  forgotForm?.addEventListener("submit", async event => {
     event.preventDefault();
     if (!forgotForm.reportValidity()) return;
-    notify("Fitur reset password belum terhubung ke layanan email. Untuk demo ini, gunakan akun yang sudah dibuat dan password yang sama.");
-    showScreen("login");
+
+    const email = $("#forgot-email").value.trim().toLowerCase();
+    const submitButton = $('button[type="submit"]', forgotForm);
+    const originalText = submitButton.textContent;
+    submitButton.disabled = true;
+    submitButton.textContent = "Sending...";
+
+    try {
+      const { error } = await sb.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin + window.location.pathname
+      });
+      if (error) {
+        notify(`Gagal mengirim link reset: ${error.message}`);
+        return;
+      }
+      forgotForm.reset();
+      notify("Link reset password telah dikirim ke email kamu (jika terdaftar).");
+      showScreen("login");
+    } catch (error) {
+      console.error("Forgot password error:", error);
+      notify("Gagal mengirim link reset password.");
+    } finally {
+      submitButton.disabled = false;
+      submitButton.textContent = originalText;
+    }
   });
 
   // Keep internal public-page navigation working without opening a new screen.
@@ -373,21 +433,58 @@
     });
   });
 
-  // Restore the landing screen on refresh; a signed-in user may enter the app.
-  // Private pages still require a valid session.
-  const initialUser = getCurrentUser();
-  const initialHash = window.location.hash.replace("#", "");
-  if (initialUser && initialHash === "app") {
-    showScreen("app", { page: "dashboard", updateHash: false });
-  } else if (initialHash === "login" || initialHash === "register" || initialHash === "forgot") {
-    showScreen(initialHash, { updateHash: false });
-  } else {
-    showScreen("home", { updateHash: false });
-  }
+  // Listen to password recovery and external session updates.
+  sb.auth.onAuthStateChange(async (event, session) => {
+    state.session = session || null;
+    state.user = session?.user || null;
 
-  // Ensure all app-only pages are inaccessible before authentication.
-  if (!getCurrentUser()) {
-    const appScreen = $("#screen-app");
-    if (appScreen) appScreen.classList.remove("is-active");
-  }
+    if (event === "PASSWORD_RECOVERY" && state.user) {
+      const nextPassword = window.prompt("Masukkan password baru kamu (minimal 8 karakter):");
+      if (nextPassword && nextPassword.length >= 8) {
+        const { error } = await sb.auth.updateUser({ password: nextPassword });
+        notify(error ? `Gagal memperbarui password: ${error.message}` : "Password berhasil diperbarui!");
+      }
+    }
+
+    if (state.user) {
+      state.profile = await fetchProfile(state.user.id);
+    } else {
+      state.profile = null;
+    }
+  });
+
+  // Initialize session on page load.
+  (async () => {
+    await refreshAuthState();
+
+    const initialUser = getCurrentUser();
+    const initialHash = window.location.hash.replace("#", "");
+    const appPages = Object.keys(pageTitles);
+
+    if (initialUser && initialHash === "app") {
+      showScreen("app", { page: "dashboard", updateHash: false });
+    } else if (initialUser && appPages.includes(initialHash)) {
+      showScreen("app", { page: initialHash, updateHash: false });
+    } else if (initialUser && initialHash === "setup") {
+      showScreen("setup", { updateHash: false });
+    } else if (initialHash === "login" || initialHash === "register" || initialHash === "forgot") {
+      showScreen(initialHash, { updateHash: false });
+    } else {
+      showScreen("home", { updateHash: false });
+    }
+
+    if (!getCurrentUser()) {
+      const appScreen = $("#screen-app");
+      if (appScreen) appScreen.classList.remove("is-active");
+    }
+
+    emitAuthChanged();
+  })();
+
+  window.SkillNetAuth = {
+    refreshUserInterface,
+    showScreen,
+    showAppPage,
+    emitAuthChanged
+  };
 })();
