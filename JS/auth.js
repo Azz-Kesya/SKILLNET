@@ -4,7 +4,8 @@
   const { sb, state, refreshAuthState, fetchProfile } = window.SkillNetDB || {};
   if (!sb) return;
 
-  const screenNames = ["home", "login", "register", "setup", "forgot", "app"];
+  const OTP_EMAIL_KEY = "skillnet_pending_otp_email";
+  const screenNames = ["home", "login", "register", "verify-otp", "setup", "forgot", "app"];
   const pageTitles = {
     dashboard: "Dashboard",
     "find-partners": "Find partners",
@@ -25,6 +26,40 @@
 
   function getCurrentUser() {
     return state.user || null;
+  }
+
+  let pendingOtpEmail = sessionStorage.getItem(OTP_EMAIL_KEY) || "";
+  let resendTimer = null;
+
+  function setPendingOtpEmail(email) {
+    pendingOtpEmail = String(email || "").trim().toLowerCase();
+    if (pendingOtpEmail) {
+      sessionStorage.setItem(OTP_EMAIL_KEY, pendingOtpEmail);
+    } else {
+      sessionStorage.removeItem(OTP_EMAIL_KEY);
+    }
+    const label = $("#otp-email-display");
+    if (label) label.textContent = pendingOtpEmail || "your email";
+  }
+
+  function startResendCooldown(seconds = 60) {
+    const btn = $("#resend-otp-btn");
+    if (!btn) return;
+    if (resendTimer) clearInterval(resendTimer);
+    let remaining = seconds;
+    btn.disabled = true;
+    btn.textContent = `Resend in ${remaining}s`;
+    resendTimer = setInterval(() => {
+      remaining -= 1;
+      if (remaining <= 0) {
+        clearInterval(resendTimer);
+        resendTimer = null;
+        btn.disabled = false;
+        btn.textContent = "Resend verification code";
+      } else {
+        btn.textContent = `Resend in ${remaining}s`;
+      }
+    }, 1000);
   }
 
   function showScreen(name, options = {}) {
@@ -234,15 +269,18 @@
       }
 
       if (data.session) {
+        setPendingOtpEmail("");
         await refreshAuthState();
         emitAuthChanged();
         registerForm.reset();
         showScreen("setup");
         notify("Akun berhasil dibuat! Sekarang lengkapi profil SkillNet kamu.");
       } else {
+        setPendingOtpEmail(email);
         registerForm.reset();
-        showScreen("login");
-        notify("Akun berhasil dibuat! Silakan cek email kamu untuk konfirmasi sebelum login.");
+        showScreen("verify-otp");
+        startResendCooldown(60);
+        notify("Akun berhasil dibuat! Masukkan kode OTP yang dikirim ke email kamu.");
       }
     } catch (error) {
       console.error("Registration error:", error);
@@ -283,11 +321,13 @@
 
       const { error } = await sb.auth.signInWithPassword({ email, password });
       if (error) {
-        notify(
-          error.message.toLowerCase().includes("email not confirmed")
-            ? "Email kamu belum dikonfirmasi. Cek inbox email kamu terlebih dahulu."
-            : "Email/username atau password tidak cocok. Periksa kembali."
-        );
+        if (error.message.toLowerCase().includes("email not confirmed")) {
+          setPendingOtpEmail(email);
+          showScreen("verify-otp");
+          notify("Email kamu belum diverifikasi. Masukkan kode OTP dari email atau klik kirim ulang.");
+        } else {
+          notify("Email/username atau password tidak cocok. Periksa kembali.");
+        }
         return;
       }
 
@@ -389,6 +429,88 @@
     }
   });
 
+  // Verify email OTP code sent by Supabase Auth.
+  const otpForm = $("#otp-form");
+  otpForm?.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!otpForm.reportValidity()) return;
+
+    const email = pendingOtpEmail || sessionStorage.getItem(OTP_EMAIL_KEY) || "";
+    const token = $("#otp-code").value.trim().replace(/\s+/g, "");
+
+    if (!email) {
+      notify("Email verifikasi tidak ditemukan. Silakan daftar atau login ulang.");
+      showScreen("login");
+      return;
+    }
+
+    const submitButton = $('button[type="submit"]', otpForm);
+    const originalText = submitButton.textContent;
+    submitButton.disabled = true;
+    submitButton.textContent = "Verifying...";
+
+    try {
+      const { error } = await sb.auth.verifyOtp({
+        email,
+        token,
+        type: "signup"
+      });
+
+      if (error) {
+        notify(`Kode OTP tidak valid atau kedaluwarsa: ${error.message}`);
+        return;
+      }
+
+      setPendingOtpEmail("");
+      otpForm.reset();
+      await refreshAuthState();
+      refreshUserInterface();
+      emitAuthChanged();
+      showScreen("setup");
+      notify("Email berhasil diverifikasi! Sekarang lengkapi profil SkillNet kamu.");
+    } catch (error) {
+      console.error("OTP verification error:", error);
+      notify("Gagal memverifikasi kode OTP. Coba lagi.");
+    } finally {
+      submitButton.disabled = false;
+      submitButton.textContent = originalText;
+    }
+  });
+
+  // Resend OTP verification code with cooldown to avoid rate limits.
+  $("#resend-otp-btn")?.addEventListener("click", async () => {
+    const email = pendingOtpEmail || sessionStorage.getItem(OTP_EMAIL_KEY) || "";
+    if (!email) {
+      notify("Email verifikasi tidak ditemukan. Silakan daftar ulang.");
+      showScreen("register");
+      return;
+    }
+
+    const btn = $("#resend-otp-btn");
+    btn.disabled = true;
+    btn.textContent = "Sending...";
+
+    try {
+      const { error } = await sb.auth.resend({
+        type: "signup",
+        email
+      });
+      if (error) {
+        btn.disabled = false;
+        btn.textContent = "Resend verification code";
+        notify(`Gagal mengirim ulang kode: ${error.message}`);
+        return;
+      }
+      startResendCooldown(60);
+      notify(`Kode OTP baru sudah dikirim ke ${email}.`);
+    } catch (error) {
+      console.error("Resend OTP error:", error);
+      btn.disabled = false;
+      btn.textContent = "Resend verification code";
+      notify("Gagal mengirim ulang kode OTP.");
+    }
+  });
+
   // Forgot password via Supabase Auth email recovery.
   const forgotForm = $("#forgot-form");
   forgotForm?.addEventListener("submit", async event => {
@@ -467,6 +589,9 @@
       showScreen("app", { page: initialHash, updateHash: false });
     } else if (initialUser && initialHash === "setup") {
       showScreen("setup", { updateHash: false });
+    } else if (initialHash === "verify-otp" && pendingOtpEmail) {
+      setPendingOtpEmail(pendingOtpEmail);
+      showScreen("verify-otp", { updateHash: false });
     } else if (initialHash === "login" || initialHash === "register" || initialHash === "forgot") {
       showScreen(initialHash, { updateHash: false });
     } else {

@@ -168,6 +168,31 @@
     </div>
   </section>
 
+  <!-- AUTH: EMAIL OTP VERIFICATION -->
+  <section class="screen auth-screen" id="screen-verify-otp" data-screen="verify-otp" aria-labelledby="otp-title">
+    <div class="auth-side">
+      <a class="brand brand-light" href="#home" data-go="home">skillnet<span>.</span></a>
+      <div class="auth-side-copy"><div class="eyebrow eyebrow-light">ALMOST THERE</div><h1>Verify your<br><span>email.</span></h1><p>Enter the verification code sent to your inbox to activate your SkillNet account.</p></div>
+      <div class="auth-side-foot">Connect Skills. Exchange Knowledge.</div>
+    </div>
+    <div class="auth-main">
+      <button class="back-link" type="button" data-go="login">← Back to log in</button>
+      <div class="auth-form-wrap">
+        <div class="auth-heading">
+          <div class="eyebrow">EMAIL VERIFICATION</div>
+          <h2 id="otp-title">Enter OTP code</h2>
+          <p>We sent a verification code to <strong id="otp-email-display">your email</strong>.</p>
+        </div>
+        <form class="form-stack" id="otp-form">
+          <label for="otp-code">Verification code</label>
+          <input id="otp-code" name="token" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,8}" maxlength="8" placeholder="Enter 6-digit code" required>
+          <button class="btn btn-primary btn-full btn-large" type="submit">Verify code <span>↗</span></button>
+        </form>
+        <p class="auth-switch">Didn’t receive the code? <button class="text-button" type="button" id="resend-otp-btn">Resend verification code</button></p>
+      </div>
+    </div>
+  </section>
+
   <!-- AUTH: PROFILE SETUP -->
   <section class="screen setup-screen" id="screen-setup" data-screen="setup">
     <div class="setup-top"><a class="brand" href="#home" data-go="home">skillnet<span>.</span></a><span class="step-indicator">PROFILE SETUP <b>01 / 01</b></span></div>
