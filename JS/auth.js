@@ -5,7 +5,8 @@
   if (!sb) return;
 
   const OTP_EMAIL_KEY = "skillnet_pending_otp_email";
-  const screenNames = ["home", "login", "register", "verify-otp", "setup", "forgot", "app"];
+  const RESET_EMAIL_KEY = "skillnet_pending_reset_email";
+  const screenNames = ["home", "login", "register", "verify-otp", "setup", "forgot", "reset-otp", "app"];
   const pageTitles = {
     dashboard: "Dashboard",
     "find-partners": "Find partners",
@@ -29,7 +30,9 @@
   }
 
   let pendingOtpEmail = sessionStorage.getItem(OTP_EMAIL_KEY) || "";
+  let pendingResetEmail = sessionStorage.getItem(RESET_EMAIL_KEY) || "";
   let resendTimer = null;
+  let resetResendTimer = null;
 
   function setPendingOtpEmail(email) {
     pendingOtpEmail = String(email || "").trim().toLowerCase();
@@ -40,6 +43,17 @@
     }
     const label = $("#otp-email-display");
     if (label) label.textContent = pendingOtpEmail || "your email";
+  }
+
+  function setPendingResetEmail(email) {
+    pendingResetEmail = String(email || "").trim().toLowerCase();
+    if (pendingResetEmail) {
+      sessionStorage.setItem(RESET_EMAIL_KEY, pendingResetEmail);
+    } else {
+      sessionStorage.removeItem(RESET_EMAIL_KEY);
+    }
+    const label = $("#reset-email-display");
+    if (label) label.textContent = pendingResetEmail || "your email";
   }
 
   function startResendCooldown(seconds = 60) {
@@ -56,6 +70,26 @@
         resendTimer = null;
         btn.disabled = false;
         btn.textContent = "Resend verification code";
+      } else {
+        btn.textContent = `Resend in ${remaining}s`;
+      }
+    }, 1000);
+  }
+
+  function startResetResendCooldown(seconds = 60) {
+    const btn = $("#resend-reset-otp-btn");
+    if (!btn) return;
+    if (resetResendTimer) clearInterval(resetResendTimer);
+    let remaining = seconds;
+    btn.disabled = true;
+    btn.textContent = `Resend in ${remaining}s`;
+    resetResendTimer = setInterval(() => {
+      remaining -= 1;
+      if (remaining <= 0) {
+        clearInterval(resetResendTimer);
+        resetResendTimer = null;
+        btn.disabled = false;
+        btn.textContent = "Resend reset code";
       } else {
         btn.textContent = `Resend in ${remaining}s`;
       }
@@ -511,7 +545,7 @@
     }
   });
 
-  // Forgot password via Supabase Auth email recovery.
+  // Forgot password via Supabase Auth email OTP recovery.
   const forgotForm = $("#forgot-form");
   forgotForm?.addEventListener("submit", async event => {
     event.preventDefault();
@@ -524,22 +558,119 @@
     submitButton.textContent = "Sending...";
 
     try {
-      const { error } = await sb.auth.resetPasswordForEmail(email, {
-        redirectTo: window.location.origin + window.location.pathname
-      });
+      const { error } = await sb.auth.resetPasswordForEmail(email);
       if (error) {
-        notify(`Gagal mengirim link reset: ${error.message}`);
+        notify(`Gagal mengirim kode reset: ${error.message}`);
         return;
       }
+      setPendingResetEmail(email);
       forgotForm.reset();
-      notify("Link reset password telah dikirim ke email kamu (jika terdaftar).");
-      showScreen("login");
+      showScreen("reset-otp");
+      startResetResendCooldown(60);
+      notify("Kode OTP reset password telah dikirim ke email kamu (jika terdaftar).");
     } catch (error) {
       console.error("Forgot password error:", error);
-      notify("Gagal mengirim link reset password.");
+      notify("Gagal mengirim kode reset password.");
     } finally {
       submitButton.disabled = false;
       submitButton.textContent = originalText;
+    }
+  });
+
+  // Verify reset password OTP and update password.
+  const resetOtpForm = $("#reset-otp-form");
+  resetOtpForm?.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!resetOtpForm.reportValidity()) return;
+
+    const email = pendingResetEmail || sessionStorage.getItem(RESET_EMAIL_KEY) || "";
+    const token = $("#reset-otp-code").value.trim().replace(/\s+/g, "");
+    const newPassword = $("#reset-new-password").value;
+    const confirmPassword = $("#reset-confirm-password").value;
+
+    if (!email) {
+      notify("Email reset tidak ditemukan. Silakan ulangi permintaan reset password.");
+      showScreen("forgot");
+      return;
+    }
+    if (newPassword.length < 8) {
+      notify("Password baru minimal 8 karakter.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      notify("Konfirmasi password baru belum sama.");
+      $("#reset-confirm-password").focus();
+      return;
+    }
+
+    const submitButton = $('button[type="submit"]', resetOtpForm);
+    const originalText = submitButton.textContent;
+    submitButton.disabled = true;
+    submitButton.textContent = "Updating...";
+
+    try {
+      const { error: verifyError } = await sb.auth.verifyOtp({
+        email,
+        token,
+        type: "recovery"
+      });
+      if (verifyError) {
+        notify(`Kode OTP tidak valid atau kedaluwarsa: ${verifyError.message}`);
+        return;
+      }
+
+      const { error: updateError } = await sb.auth.updateUser({
+        password: newPassword
+      });
+      if (updateError) {
+        notify(`Gagal memperbarui password: ${updateError.message}`);
+        return;
+      }
+
+      setPendingResetEmail("");
+      resetOtpForm.reset();
+      await refreshAuthState();
+      refreshUserInterface();
+      emitAuthChanged();
+      showScreen("app", { page: "dashboard" });
+      notify("Password berhasil diperbarui! Kamu sekarang sudah masuk.");
+    } catch (error) {
+      console.error("Reset password OTP error:", error);
+      notify("Gagal mereset password. Coba lagi.");
+    } finally {
+      submitButton.disabled = false;
+      submitButton.textContent = originalText;
+    }
+  });
+
+  // Resend reset password OTP code.
+  $("#resend-reset-otp-btn")?.addEventListener("click", async () => {
+    const email = pendingResetEmail || sessionStorage.getItem(RESET_EMAIL_KEY) || "";
+    if (!email) {
+      notify("Email reset tidak ditemukan. Silakan masukkan email kembali.");
+      showScreen("forgot");
+      return;
+    }
+
+    const btn = $("#resend-reset-otp-btn");
+    btn.disabled = true;
+    btn.textContent = "Sending...";
+
+    try {
+      const { error } = await sb.auth.resetPasswordForEmail(email);
+      if (error) {
+        btn.disabled = false;
+        btn.textContent = "Resend reset code";
+        notify(`Gagal mengirim ulang kode reset: ${error.message}`);
+        return;
+      }
+      startResetResendCooldown(60);
+      notify(`Kode OTP reset baru sudah dikirim ke ${email}.`);
+    } catch (error) {
+      console.error("Resend reset OTP error:", error);
+      btn.disabled = false;
+      btn.textContent = "Resend reset code";
+      notify("Gagal mengirim ulang kode reset password.");
     }
   });
 
@@ -592,6 +723,9 @@
     } else if (initialHash === "verify-otp" && pendingOtpEmail) {
       setPendingOtpEmail(pendingOtpEmail);
       showScreen("verify-otp", { updateHash: false });
+    } else if (initialHash === "reset-otp" && pendingResetEmail) {
+      setPendingResetEmail(pendingResetEmail);
+      showScreen("reset-otp", { updateHash: false });
     } else if (initialHash === "login" || initialHash === "register" || initialHash === "forgot") {
       showScreen(initialHash, { updateHash: false });
     } else {

@@ -213,8 +213,37 @@
 
   <!-- FORGOT PASSWORD -->
   <section class="screen auth-screen" id="screen-forgot" data-screen="forgot">
-    <div class="auth-side"><a class="brand brand-light" href="#home" data-go="home">skillnet<span>.</span></a><div class="auth-side-copy"><div class="eyebrow eyebrow-light">NO WORRIES</div><h1>Let’s get you<br><span>back in.</span></h1><p>We’ll help you get back to your learning community.</p></div><div class="auth-side-foot">Connect Skills. Exchange Knowledge.</div></div>
-    <div class="auth-main"><button class="back-link" type="button" data-go="login">← Back to log in</button><div class="auth-form-wrap"><div class="auth-heading"><div class="eyebrow">ACCOUNT RECOVERY</div><h2>Reset your password</h2><p>Enter the email address associated with your account.</p></div><form class="form-stack" id="forgot-form"><label for="forgot-email">Email address</label><input id="forgot-email" type="email" placeholder="name@example.com" required><button class="btn btn-primary btn-full btn-large" type="submit">Send reset link <span>↗</span></button></form></div></div>
+    <div class="auth-side"><a class="brand brand-light" href="#home" data-go="home">skillnet<span>.</span></a><div class="auth-side-copy"><div class="eyebrow eyebrow-light">NO WORRIES</div><h1>Let’s get you<br><span>back in.</span></h1><p>We’ll send a verification code to reset your password.</p></div><div class="auth-side-foot">Connect Skills. Exchange Knowledge.</div></div>
+    <div class="auth-main"><button class="back-link" type="button" data-go="login">← Back to log in</button><div class="auth-form-wrap"><div class="auth-heading"><div class="eyebrow">ACCOUNT RECOVERY</div><h2>Reset your password</h2><p>Enter the email address associated with your account to receive an OTP code.</p></div><form class="form-stack" id="forgot-form"><label for="forgot-email">Email address</label><input id="forgot-email" type="email" placeholder="name@example.com" required><button class="btn btn-primary btn-full btn-large" type="submit">Send reset code <span>↗</span></button></form></div></div>
+  </section>
+
+  <!-- RESET PASSWORD: OTP VERIFICATION -->
+  <section class="screen auth-screen" id="screen-reset-otp" data-screen="reset-otp" aria-labelledby="reset-otp-title">
+    <div class="auth-side">
+      <a class="brand brand-light" href="#home" data-go="home">skillnet<span>.</span></a>
+      <div class="auth-side-copy"><div class="eyebrow eyebrow-light">ACCOUNT RECOVERY</div><h1>Set a new<br><span>password.</span></h1><p>Enter the OTP code from your email and choose a new password.</p></div>
+      <div class="auth-side-foot">Connect Skills. Exchange Knowledge.</div>
+    </div>
+    <div class="auth-main">
+      <button class="back-link" type="button" data-go="forgot">← Change email</button>
+      <div class="auth-form-wrap">
+        <div class="auth-heading">
+          <div class="eyebrow">PASSWORD RESET OTP</div>
+          <h2 id="reset-otp-title">Enter OTP & new password</h2>
+          <p>We sent a reset code to <strong id="reset-email-display">your email</strong>.</p>
+        </div>
+        <form class="form-stack" id="reset-otp-form">
+          <label for="reset-otp-code">Reset OTP code</label>
+          <input id="reset-otp-code" name="token" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,8}" maxlength="8" placeholder="Enter 6-digit code" required>
+          <label for="reset-new-password">New password</label>
+          <input id="reset-new-password" name="newPassword" type="password" placeholder="Create a new password" autocomplete="new-password" minlength="8" required>
+          <label for="reset-confirm-password">Confirm new password</label>
+          <input id="reset-confirm-password" name="confirmPassword" type="password" placeholder="Enter your new password again" autocomplete="new-password" minlength="8" required>
+          <button class="btn btn-primary btn-full btn-large" type="submit">Reset password <span>↗</span></button>
+        </form>
+        <p class="auth-switch">Didn’t receive the code? <button class="text-button" type="button" id="resend-reset-otp-btn">Resend reset code</button></p>
+      </div>
+    </div>
   </section>
 
   <!-- PRIVATE APP: ONLY SHOWN AFTER AUTHENTICATION -->
