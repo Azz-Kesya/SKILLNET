@@ -197,8 +197,12 @@
     }
   }
 
-  function notify(message) {
-    window.alert(message);
+  function notify(message, type) {
+    if (window.SkillNetToast?.show) {
+      window.SkillNetToast.show(message, type);
+    } else {
+      window.alert(message);
+    }
   }
 
   function emitAuthChanged() {

@@ -191,7 +191,7 @@
 
     if (error) {
       console.error("Send learning request error:", error);
-      window.alert("Gagal mengirim learning request.");
+      window.SkillNetToast?.show("Gagal mengirim learning request.", "error");
       return;
     }
 
@@ -200,7 +200,7 @@
       { onConflict: "user_id,partner_id" }
     );
 
-    window.alert(`Learning request berhasil dikirim ke ${partner.name}.`);
+    window.SkillNetToast?.show(`Learning request berhasil dikirim ke ${partner.name}.`, "success");
     await Promise.all([
       renderMatches(
         $(".search-controls input", $("#page-find-partners .panel"))?.value || "",
@@ -252,7 +252,7 @@
         if (error) throw error;
 
         window.SkillNetMain.closeModal();
-        window.alert(`Terima kasih! Ulasan untuk ${partnerName} berhasil disimpan.`);
+        window.SkillNetToast?.show(`Terima kasih! Ulasan untuk ${partnerName} berhasil disimpan.`, "success");
         await Promise.all([
           renderMatches(
             $(".search-controls input", $("#page-find-partners .panel"))?.value || "",
@@ -262,7 +262,7 @@
         ]);
       } catch (err) {
         console.error("Submit review error:", err);
-        window.alert("Gagal mengirim ulasan.");
+        window.SkillNetToast?.show("Gagal mengirim ulasan.", "error");
       } finally {
         submitBtn.disabled = false;
         submitBtn.textContent = "Submit review";

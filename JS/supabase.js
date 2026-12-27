@@ -91,4 +91,101 @@
     fetchProfile,
     uploadMedia
   };
+
+  // Modern toast notification UI (replaces plain browser alert popups).
+  const TOAST_META = {
+    success: { title: "Berhasil", icon: "✓", role: "status" },
+    error: { title: "Perlu perhatian", icon: "!", role: "alert" },
+    warning: { title: "Info penting", icon: "i", role: "alert" },
+    info: { title: "SkillNet", icon: "✦", role: "status" }
+  };
+
+  function inferToastType(message) {
+    const text = String(message || "").toLowerCase();
+    if (/(gagal|tidak cocok|tidak valid|kedaluwarsa|tidak ditemukan|belum sama|sudah dipakai|belum berhasil|maksimal|gunakan foto|pilih file|pilih tanggal|tautan harus)/.test(text)) {
+      return "error";
+    }
+    if (/(berhasil|terima kasih|tersimpan|sudah dikirim|telah dikirim|sudah logout|saved)/.test(text)) {
+      return "success";
+    }
+    if (/(silakan login|belum diverifikasi|minimal)/.test(text)) {
+      return "warning";
+    }
+    return "info";
+  }
+
+  function getToastStack() {
+    let stack = document.querySelector(".sn-toast-stack");
+    if (!stack) {
+      stack = document.createElement("div");
+      stack.className = "sn-toast-stack";
+      stack.setAttribute("aria-live", "polite");
+      stack.setAttribute("aria-atomic", "false");
+      document.body.appendChild(stack);
+    }
+    return stack;
+  }
+
+  function showToast(message, type, duration = 4200) {
+    const resolvedType = type && TOAST_META[type] ? type : inferToastType(message);
+    const meta = TOAST_META[resolvedType];
+    const stack = getToastStack();
+
+    // Limit visible toasts to 3 so the corner stays clean.
+    while (stack.children.length >= 3) {
+      stack.firstElementChild?.remove();
+    }
+
+    const toast = document.createElement("div");
+    toast.className = `sn-toast sn-toast--${resolvedType}`;
+    toast.setAttribute("role", meta.role);
+
+    const icon = document.createElement("div");
+    icon.className = "sn-toast-icon";
+    icon.setAttribute("aria-hidden", "true");
+    icon.textContent = meta.icon;
+
+    const body = document.createElement("div");
+    body.className = "sn-toast-body";
+    const title = document.createElement("div");
+    title.className = "sn-toast-title";
+    title.textContent = meta.title;
+    const msg = document.createElement("div");
+    msg.className = "sn-toast-message";
+    msg.textContent = String(message ?? "");
+    body.append(title, msg);
+
+    const closeBtn = document.createElement("button");
+    closeBtn.className = "sn-toast-close";
+    closeBtn.type = "button";
+    closeBtn.setAttribute("aria-label", "Tutup notifikasi");
+    closeBtn.textContent = "×";
+
+    const progress = document.createElement("div");
+    progress.className = "sn-toast-progress";
+    progress.style.animationDuration = `${duration}ms`;
+
+    toast.append(icon, body, closeBtn, progress);
+    stack.appendChild(toast);
+
+    let removed = false;
+    const dismiss = () => {
+      if (removed) return;
+      removed = true;
+      toast.classList.remove("is-visible");
+      toast.classList.add("is-leaving");
+      setTimeout(() => toast.remove(), 240);
+    };
+
+    const timer = setTimeout(dismiss, duration);
+    closeBtn.addEventListener("click", () => {
+      clearTimeout(timer);
+      dismiss();
+    });
+
+    requestAnimationFrame(() => toast.classList.add("is-visible"));
+    return dismiss;
+  }
+
+  window.SkillNetToast = { show: showToast };
 })();

@@ -10,7 +10,13 @@
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   }[c]));
-  const alertMsg = message => window.alert(message);
+  const alertMsg = (message, type) => {
+    if (window.SkillNetToast?.show) {
+      window.SkillNetToast.show(message, type);
+    } else {
+      window.alert(message);
+    }
+  };
 
   const cache = {
     skills: [],

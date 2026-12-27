@@ -223,7 +223,7 @@
         await renderConversationListOnly(panel);
       } catch (err) {
         console.error("Send message error:", err);
-        window.alert("Gagal mengirim pesan.");
+        window.SkillNetToast?.show("Gagal mengirim pesan.", "error");
       } finally {
         submitBtn.disabled = false;
       }
