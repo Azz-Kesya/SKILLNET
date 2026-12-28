@@ -86,8 +86,6 @@ SKILLNET/
 ├── JS/
 │   └── JavaScript files
 │
-├── pages/
-│   └── Website pages
 │
 ├── index.html
 ├── README.md
