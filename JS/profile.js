@@ -97,50 +97,7 @@
     if (portfolio) window.SkillNetPortfolio?.open(portfolio.dataset.openPortfolio);
   });
 
-// Tambahkan tombol View Profile pada setiap kartu anggota
-function addProfileButtons() {
-  document.querySelectorAll("#page-find-partners .sn-card").forEach(card => {
-    if (card.querySelector("[data-open-public-profile]")) return;
 
-    const connectButton = card.querySelector("[data-skillnet-connect]");
-    if (!connectButton) return;
-
-    const memberId = connectButton.dataset.skillnetConnect;
-
-    const actions = card.querySelector(".sn-inline-actions");
-    if (!actions) return;
-
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "btn btn-outline btn-small";
-    button.textContent = "View Profile";
-    button.dataset.openPublicProfile = memberId;
-
-    actions.prepend(button);
-  });
-}
-
-// Pantau kartu anggota yang dibuat oleh matching.js
-const profileObserver = new MutationObserver(addProfileButtons);
-
-const matchingPage = document.querySelector("#page-find-partners");
-
-if (matchingPage) {
-  profileObserver.observe(matchingPage, {
-    childList: true,
-    subtree: true
-  });
-
-  addProfileButtons();
-}
-
-// Buka profil anggota
-document.addEventListener("click", event => {
-  const button = event.target.closest("[data-open-public-profile]");
-  if (!button) return;
-
-  window.SkillNetProfile.open(button.dataset.openPublicProfile);
-});
 
 window.SkillNetProfile = { open, load };
 })();
