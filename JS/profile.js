@@ -93,6 +93,53 @@
 "member-reviews": "Ratings & Reviews",
 "member-portfolio": "Member Portfolio"
 
+  window.SkillNetProfile = { open, load };
+
+// ADD-ONLY: Add View Profile button to matching cards
+function addViewProfileButtons() {
+  document.querySelectorAll(".sn-matching-module .sn-card").forEach(card => {
+    const actions = card.querySelector(".sn-inline-actions");
+    const messageButton = card.querySelector("[data-skillnet-message-id]");
+
+    if (!actions || !messageButton) return;
+    if (actions.querySelector("[data-skillnet-view-profile]")) return;
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn btn-outline btn-small";
+    button.textContent = "View Profile";
+    button.dataset.skillnetViewProfile = messageButton.dataset.skillnetMessageId;
+
+    actions.appendChild(button);
+  });
+}
+
+// Detect dynamically rendered matching cards
+const profileObserver = new MutationObserver(() => {
+  addViewProfileButtons();
+});
+
+profileObserver.observe(document.body, {
+  childList: true,
+  subtree: true
+});
+
+// Run once immediately
+addViewProfileButtons();
+
+// Handle View Profile clicks
+document.addEventListener("click", event => {
+  const button = event.target.closest("[data-skillnet-view-profile]");
+  if (!button) return;
+
+  const memberId = button.dataset.skillnetViewProfile;
+
+  if (memberId && window.SkillNetProfile) {
+    window.SkillNetProfile.open(memberId);
+  }
+});
+})();
+
 
 window.SkillNetProfile = { open, load };
 })();
