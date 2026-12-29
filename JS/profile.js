@@ -89,14 +89,9 @@
     `;
   }
 
-  document.addEventListener("click", e => {
-    const reviews = e.target.closest("[data-open-reviews]");
-    const portfolio = e.target.closest("[data-open-portfolio]");
-
-    if (reviews) window.SkillNetReviews?.open(reviews.dataset.openReviews);
-    if (portfolio) window.SkillNetPortfolio?.open(portfolio.dataset.openPortfolio);
-  });
-
+  "public-profile": "Member Profile",
+"member-reviews": "Ratings & Reviews",
+"member-portfolio": "Member Portfolio"
 
 
 window.SkillNetProfile = { open, load };
