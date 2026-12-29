@@ -1,0 +1,669 @@
+/* ==========================================
+   SKILLNET PUBLIC PROFILE SYSTEM
+   Profile, Reviews, Portfolio & Achievements
+========================================== */
+
+:root {
+  --sn-profile-primary: #3978ed;
+  --sn-profile-primary-dark: #245fc9;
+  --sn-profile-primary-light: #edf4ff;
+  --sn-profile-text: #17243b;
+  --sn-profile-muted: #7d899c;
+  --sn-profile-border: #e8edf5;
+  --sn-profile-bg: #ffffff;
+  --sn-profile-soft: #f7f9fd;
+  --sn-profile-gold: #f5b942;
+  --sn-profile-radius: 18px;
+}
+
+/* ==========================================
+   GENERAL CONTENT
+========================================== */
+
+#public-profile-content,
+#member-reviews-content,
+#member-portfolio-content {
+  width: 100%;
+  min-width: 0;
+  color: var(--sn-profile-text);
+}
+
+.sn-profile-page,
+.sn-reviews-page,
+.sn-member-portfolio-page {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  width: 100%;
+}
+
+.sn-profile-panel,
+.sn-reviews-panel,
+.sn-portfolio-panel {
+  background: var(--sn-profile-bg);
+  border: 1px solid var(--sn-profile-border);
+  border-radius: var(--sn-profile-radius);
+  padding: 25px;
+  box-shadow: 0 5px 22px rgba(28, 52, 90, 0.035);
+}
+
+.sn-profile-section-title {
+  margin: 0 0 17px;
+  font-family: "Manrope", sans-serif;
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--sn-profile-text);
+}
+
+.sn-profile-muted {
+  color: var(--sn-profile-muted);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.sn-profile-divider {
+  height: 1px;
+  background: var(--sn-profile-border);
+  border: 0;
+  margin: 22px 0;
+}
+
+/* ==========================================
+   PUBLIC PROFILE HERO
+========================================== */
+
+.sn-public-profile-hero {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 25px;
+  padding: 32px;
+  background:
+    radial-gradient(circle at 90% 10%, rgba(255,255,255,.75), transparent 30%),
+    linear-gradient(120deg, #eaf2ff, #f5f8ff 65%, #edf4ff);
+  border: 1px solid #e0eaff;
+  border-radius: 22px;
+}
+
+.sn-public-profile-hero::after {
+  content: "";
+  position: absolute;
+  width: 210px;
+  height: 210px;
+  border: 1px solid rgba(57, 120, 237, .12);
+  border-radius: 50%;
+  right: -65px;
+  bottom: -120px;
+  pointer-events: none;
+}
+
+.sn-public-profile-avatar-wrap {
+  flex: 0 0 auto;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  padding: 4px;
+  background: white;
+  border: 2px solid rgba(57, 120, 237, .25);
+  box-shadow: 0 8px 25px rgba(57, 120, 237, .12);
+}
+
+.sn-public-profile-avatar {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  border-radius: 50%;
+  background: #dce9ff;
+}
+
+.sn-public-profile-avatar-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #3978ed, #7ca7f7);
+  color: white;
+  font-size: 35px;
+  font-weight: 800;
+}
+
+.sn-public-profile-info {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+.sn-public-profile-name {
+  margin: 0 0 5px;
+  font-family: "Manrope", sans-serif;
+  font-size: 27px;
+  line-height: 1.3;
+  font-weight: 800;
+  color: var(--sn-profile-text);
+  overflow-wrap: anywhere;
+}
+
+.sn-public-profile-username {
+  margin: 0 0 12px;
+  color: var(--sn-profile-primary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.sn-public-profile-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px 17px;
+  color: #66758c;
+  font-size: 13px;
+}
+
+.sn-public-profile-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 13px;
+  padding: 7px 12px;
+  border-radius: 30px;
+  background: white;
+  color: var(--sn-profile-primary);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* ==========================================
+   PROFILE STATISTICS
+========================================== */
+
+.sn-profile-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.sn-profile-stat {
+  padding: 20px 15px;
+  text-align: center;
+  background: white;
+  border: 1px solid var(--sn-profile-border);
+  border-radius: 15px;
+}
+
+.sn-profile-stat strong {
+  display: block;
+  margin-bottom: 5px;
+  font-family: "Manrope", sans-serif;
+  font-size: 25px;
+  font-weight: 800;
+  color: var(--sn-profile-text);
+}
+
+.sn-profile-stat span {
+  color: var(--sn-profile-muted);
+  font-size: 12px;
+}
+
+/* ==========================================
+   ABOUT SECTION
+========================================== */
+
+.sn-profile-about {
+  color: #65738a;
+  font-size: 14px;
+  line-height: 1.85;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================
+   SKILLS
+========================================== */
+
+.sn-profile-skill-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.sn-profile-skill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 13px;
+  border: 1px solid #dce8ff;
+  border-radius: 10px;
+  background: var(--sn-profile-primary-light);
+  color: #3269cb;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sn-profile-skill-level {
+  color: #8090a8;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+/* ==========================================
+   PROFILE ACTION BUTTONS
+========================================== */
+
+.sn-profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 11px;
+}
+
+.sn-profile-action {
+  min-height: 43px;
+  padding: 11px 18px;
+  border-radius: 11px;
+  border: 1px solid var(--sn-profile-border);
+  background: white;
+  color: var(--sn-profile-text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: .2s ease;
+}
+
+.sn-profile-action:hover {
+  border-color: var(--sn-profile-primary);
+  color: var(--sn-profile-primary);
+  transform: translateY(-2px);
+}
+
+.sn-profile-action-primary {
+  background: var(--sn-profile-primary);
+  border-color: var(--sn-profile-primary);
+  color: white;
+}
+
+.sn-profile-action-primary:hover {
+  background: var(--sn-profile-primary-dark);
+  color: white;
+}
+
+/* ==========================================
+   RATINGS SUMMARY
+========================================== */
+
+.sn-rating-summary {
+  display: grid;
+  grid-template-columns: 170px 1fr;
+  gap: 28px;
+  align-items: center;
+}
+
+.sn-rating-overview {
+  text-align: center;
+  padding: 20px;
+  border-radius: 15px;
+  background: #fffaf0;
+}
+
+.sn-rating-number {
+  display: block;
+  font-family: "Manrope", sans-serif;
+  font-size: 48px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--sn-profile-text);
+}
+
+.sn-rating-stars {
+  color: var(--sn-profile-gold);
+  font-size: 19px;
+  letter-spacing: 2px;
+}
+
+.sn-rating-total {
+  display: block;
+  margin-top: 7px;
+  color: var(--sn-profile-muted);
+  font-size: 12px;
+}
+
+.sn-rating-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sn-rating-bar-row {
+  display: grid;
+  grid-template-columns: 35px 1fr 35px;
+  gap: 10px;
+  align-items: center;
+  color: #718097;
+  font-size: 12px;
+}
+
+.sn-rating-bar-track {
+  height: 9px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #edf0f5;
+}
+
+.sn-rating-bar-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #f6c35c, #edaa27);
+}
+
+/* ==========================================
+   REVIEW CARDS
+========================================== */
+
+.sn-review-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sn-review-card {
+  padding: 18px;
+  border: 1px solid var(--sn-profile-border);
+  border-radius: 14px;
+  background: white;
+}
+
+.sn-review-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.sn-review-author {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.sn-review-avatar {
+  width: 43px;
+  height: 43px;
+  flex: 0 0 auto;
+  object-fit: cover;
+  border-radius: 50%;
+  background: #eaf1ff;
+}
+
+.sn-review-author strong {
+  display: block;
+  font-size: 13px;
+  color: var(--sn-profile-text);
+}
+
+.sn-review-author small {
+  display: block;
+  margin-top: 4px;
+  color: var(--sn-profile-muted);
+  font-size: 11px;
+}
+
+.sn-review-stars {
+  color: var(--sn-profile-gold);
+  white-space: nowrap;
+  font-size: 15px;
+  letter-spacing: 1px;
+}
+
+.sn-review-comment {
+  margin: 14px 0 0;
+  color: #66758c;
+  font-size: 13px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================
+   PORTFOLIO GRID
+========================================== */
+
+.sn-member-portfolio-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 17px;
+}
+
+.sn-member-portfolio-card {
+  overflow: hidden;
+  border: 1px solid var(--sn-profile-border);
+  border-radius: 15px;
+  background: white;
+  transition: .2s ease;
+}
+
+.sn-member-portfolio-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 30px rgba(35, 65, 110, .09);
+}
+
+.sn-member-portfolio-image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 11;
+  object-fit: cover;
+  background: #edf3ff;
+}
+
+.sn-member-portfolio-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 16 / 11;
+  background: linear-gradient(135deg, #edf4ff, #f8faff);
+  color: var(--sn-profile-primary);
+  font-size: 35px;
+}
+
+.sn-member-portfolio-body {
+  padding: 15px;
+}
+
+.sn-member-portfolio-body h3 {
+  margin: 0 0 8px;
+  font-family: "Manrope", sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--sn-profile-text);
+  overflow-wrap: anywhere;
+}
+
+.sn-member-portfolio-body p {
+  margin: 0;
+  color: var(--sn-profile-muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+/* ==========================================
+   ACHIEVEMENTS
+========================================== */
+
+.sn-achievement-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.sn-achievement-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 17px;
+  border: 1px solid var(--sn-profile-border);
+  border-radius: 14px;
+  background: white;
+}
+
+.sn-achievement-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 49px;
+  height: 49px;
+  flex: 0 0 auto;
+  border-radius: 14px;
+  background: #fff5dc;
+  color: #d69a25;
+  font-size: 23px;
+}
+
+.sn-achievement-info h3 {
+  margin: 0 0 5px;
+  color: var(--sn-profile-text);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.sn-achievement-info p {
+  margin: 0;
+  color: var(--sn-profile-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* ==========================================
+   EMPTY STATE
+========================================== */
+
+.sn-profile-empty {
+  padding: 35px 20px;
+  text-align: center;
+  border: 1px dashed #dce4f0;
+  border-radius: 15px;
+  background: #fafcff;
+}
+
+.sn-profile-empty-icon {
+  margin-bottom: 12px;
+  color: #91a8ce;
+  font-size: 34px;
+}
+
+.sn-profile-empty strong {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--sn-profile-text);
+  font-size: 14px;
+}
+
+.sn-profile-empty p {
+  margin: 0;
+  color: var(--sn-profile-muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+/* ==========================================
+   RESPONSIVE TABLET
+========================================== */
+
+@media (max-width: 900px) {
+  .sn-member-portfolio-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sn-public-profile-hero {
+    padding: 25px;
+  }
+}
+
+/* ==========================================
+   RESPONSIVE MOBILE
+========================================== */
+
+@media (max-width: 600px) {
+
+  .sn-profile-panel,
+  .sn-reviews-panel,
+  .sn-portfolio-panel {
+    padding: 17px;
+    border-radius: 15px;
+  }
+
+  .sn-public-profile-hero {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 17px;
+    padding: 23px 19px;
+  }
+
+  .sn-public-profile-avatar-wrap {
+    width: 91px;
+    height: 91px;
+  }
+
+  .sn-public-profile-name {
+    font-size: 22px;
+  }
+
+  .sn-profile-stats {
+    gap: 8px;
+  }
+
+  .sn-profile-stat {
+    padding: 15px 7px;
+  }
+
+  .sn-profile-stat strong {
+    font-size: 21px;
+  }
+
+  .sn-profile-stat span {
+    font-size: 10px;
+  }
+
+  .sn-rating-summary {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .sn-rating-overview {
+    padding: 18px;
+  }
+
+  .sn-rating-number {
+    font-size: 40px;
+  }
+
+  .sn-member-portfolio-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .sn-member-portfolio-body {
+    padding: 11px;
+  }
+
+  .sn-member-portfolio-body h3 {
+    font-size: 13px;
+  }
+
+  .sn-member-portfolio-body p {
+    font-size: 11px;
+  }
+
+  .sn-achievement-list {
+    grid-template-columns: 1fr;
+  }
+
+  .sn-review-header {
+    flex-direction: column;
+  }
+
+  .sn-profile-actions {
+    flex-direction: column;
+  }
+
+  .sn-profile-action {
+    width: 100%;
+  }
+}
