@@ -97,8 +97,6 @@
     if (portfolio) window.SkillNetPortfolio?.open(portfolio.dataset.openPortfolio);
   });
 
-  window.SkillNetProfile = { open, load };
-})();
 // Tambahkan tombol View Profile pada setiap kartu anggota
 function addProfileButtons() {
   document.querySelectorAll("#page-find-partners .sn-card").forEach(card => {
