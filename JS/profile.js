@@ -83,63 +83,74 @@
       </div>
 
       <div class="sn-profile-actions">
-        <button type="button" data-open-reviews="${esc(memberId)}">Lihat Reviews</button>
-        <button type="button" data-open-portfolio="${esc(memberId)}">Lihat Portfolio</button>
+        <button type="button" class="btn btn-outline btn-small" data-page="find-partners">← Back to Partners</button>
+        <button type="button" class="btn btn-outline btn-small" data-open-reviews="${esc(memberId)}">Lihat Reviews</button>
+        <button type="button" class="btn btn-primary btn-small" data-open-portfolio="${esc(memberId)}">Lihat Portfolio</button>
       </div>
     `;
   }
 
-  "public-profile": "Member Profile",
-"member-reviews": "Ratings & Reviews",
-"member-portfolio": "Member Portfolio"
-
   window.SkillNetProfile = { open, load };
 
-// ADD-ONLY: Add View Profile button to matching cards
-function addViewProfileButtons() {
-  document.querySelectorAll(".sn-matching-module .sn-card").forEach(card => {
-    const actions = card.querySelector(".sn-inline-actions");
-    const messageButton = card.querySelector("[data-skillnet-message-id]");
+  // ADD-ONLY: Add View Profile button to matching cards
+  function addViewProfileButtons() {
+    document.querySelectorAll(".sn-matching-module .sn-card").forEach(card => {
+      const actions = card.querySelector(".sn-inline-actions");
+      const messageButton = card.querySelector("[data-skillnet-message-id]");
 
-    if (!actions || !messageButton) return;
-    if (actions.querySelector("[data-skillnet-view-profile]")) return;
+      if (!actions || !messageButton) return;
+      if (actions.querySelector("[data-skillnet-view-profile]")) return;
 
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "btn btn-outline btn-small";
-    button.textContent = "View Profile";
-    button.dataset.skillnetViewProfile = messageButton.dataset.skillnetMessageId;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "btn btn-outline btn-small";
+      button.textContent = "View Profile";
+      button.dataset.skillnetViewProfile = messageButton.dataset.skillnetMessageId;
 
-    actions.appendChild(button);
-  });
-}
-
-// Detect dynamically rendered matching cards
-const profileObserver = new MutationObserver(() => {
-  addViewProfileButtons();
-});
-
-profileObserver.observe(document.body, {
-  childList: true,
-  subtree: true
-});
-
-// Run once immediately
-addViewProfileButtons();
-
-// Handle View Profile clicks
-document.addEventListener("click", event => {
-  const button = event.target.closest("[data-skillnet-view-profile]");
-  if (!button) return;
-
-  const memberId = button.dataset.skillnetViewProfile;
-
-  if (memberId && window.SkillNetProfile) {
-    window.SkillNetProfile.open(memberId);
+      actions.appendChild(button);
+    });
   }
-});
-})();
 
+  // Detect dynamically rendered matching cards
+  const matchingRoot = document.getElementById("page-find-partners") || document.body;
+  const profileObserver = new MutationObserver(() => {
+    addViewProfileButtons();
+  });
 
-window.SkillNetProfile = { open, load };
+  profileObserver.observe(matchingRoot, {
+    childList: true,
+    subtree: true
+  });
+
+  // Run once immediately
+  addViewProfileButtons();
+
+  // Handle View Profile, Reviews, and Portfolio clicks
+  document.addEventListener("click", event => {
+    const viewBtn = event.target.closest("[data-skillnet-view-profile]");
+    if (viewBtn) {
+      const memberId = viewBtn.dataset.skillnetViewProfile;
+      if (memberId && window.SkillNetProfile) {
+        window.SkillNetProfile.open(memberId);
+      }
+      return;
+    }
+
+    const reviewsBtn = event.target.closest("[data-open-reviews]");
+    if (reviewsBtn) {
+      const memberId = reviewsBtn.dataset.openReviews;
+      if (memberId && window.SkillNetReviews) {
+        window.SkillNetReviews.open(memberId);
+      }
+      return;
+    }
+
+    const portfolioBtn = event.target.closest("[data-open-portfolio]");
+    if (portfolioBtn) {
+      const memberId = portfolioBtn.dataset.openPortfolio;
+      if (memberId && window.SkillNetPortfolio) {
+        window.SkillNetPortfolio.open(memberId);
+      }
+    }
+  });
 })();

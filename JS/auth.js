@@ -19,7 +19,10 @@
     profile: "My profile",
     achievements: "Achievements",
     notifications: "Notifications",
-    settings: "Settings"
+    settings: "Settings",
+    "public-profile": "Member Profile",
+    "member-reviews": "Ratings & Reviews",
+    "member-portfolio": "Member Portfolio"
   };
 
   const $ = (selector, root = document) => root.querySelector(selector);
